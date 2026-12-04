@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galeri Pribadi</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #171a21;
+      --border: #262b36;
+      --text: #eef1f6;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(13, 15, 18, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .breadcrumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .breadcrumbs button {
+      background: none;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .breadcrumbs button:hover { background: var(--surface); color: var(--accent); }
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      width: 180px;
+    }
+    .count { font-size: 13px; color: var(--muted); }
+    main { padding: 14px; max-width: 1600px; margin: 0 auto; }
+    .folders {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .folder-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .folder-chip:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 768px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+    }
+    .card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .card:hover img { transform: scale(1.03); }
+    .empty {
+      text-align: center;
+      padding: 64px 16px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.95);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lightbox.open { display: flex; }
+    .lb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .lb-actions { display: flex; gap: 10px; }
+    .lb-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .lb-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .lb-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      user-select: none;
+    }
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      border: none;
+      width: 44px;
+      height: 56px;
+      font-size: 24px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .lb-prev { left: 10px; }
+    .lb-next { right: 10px; }
+    /* PIN Modal */
+    .pin-modal {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pin-modal.open { display: flex; }
+    .pin-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+    }
+    .pin-box h2 { font-size: 18px; margin-bottom: 12px; }
+    .pin-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .pin-box button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pin-err { color: #ff6b6b; font-size: 13px; margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="breadcrumbs" id="breadcrumbs"></nav>
+    <div class="meta-bar">
+      <input class="search" id="search" type="search" placeholder="Cari nama foto..." />
+      <span class="count" id="count"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="folders" id="folders"></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none">
+      Belum ada foto di folder ini.<br />
+      Taruh foto dari HP kamu ke folder <code>photos/</code> lalu refresh.
+    </div>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lb-top">
+      <span id="lb-title"></span>
+      <div class="lb-actions">
+        <a class="lb-btn" id="lb-download" download>Unduh</a>
+        <button class="lb-btn" id="lb-close">Tutup</button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+      <button class="lb-nav lb-prev" id="lb-prev">&#8249;</button>
+      <img id="lb-img" alt="" />
+      <button class="lb-nav lb-next" id="lb-next">&#8250;</button>
+    </div>
+  </div>
+
+  <div class="pin-modal" id="pin-modal">
+    <form class="pin-box" id="pin-form">
+      <h2>Masukkan PIN Galeri</h2>
+      <input type="password" id="pin-input" placeholder="PIN" autofocus />
+      <button type="submit">Buka Galeri</button>
+      <div class="pin-err" id="pin-err"></div>
+    </form>
+  </div>
+
+  <script>
+    let currentFolder = '';
+    let allPhotos = [];
+    let filteredPhotos = [];
+    let currentIndex = 0;
+    let touchStartX = 0;
+
+    const gridEl = document.getElementById('grid');
+    const foldersEl = document.getElementById('folders');
+    const emptyEl = document.getElementById('empty');
+    const countEl = document.getElementById('count');
+    const crumbsEl = document.getElementById('breadcrumbs');
+    const searchEl = document.getElementById('search');
+    const lbEl = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbTitle = document.getElementById('lb-title');
+    const lbDownload = document.getElementById('lb-download');
+    const pinModal = document.getElementById('pin-modal');
+
+    async function loadGallery(folder = '') {
+      currentFolder = folder;
+      searchEl.value = '';
+      const res = await fetch(`/api/gallery?folder=${encodeURIComponent(folder)}`);
+      if (res.status === 401) {
+        pinModal.classList.add('open');
+        return;
+      }
+      pinModal.classList.remove('open');
+      const data = await res.json();
+      allPhotos = data.photos || [];
+      renderBreadcrumbs(folder);
+      renderFolders(data.folders || []);
+      renderPhotos(allPhotos);
+    }
+
+    function renderBreadcrumbs(folder) {
+      crumbsEl.innerHTML = '';
+      const rootBtn = document.createElement('button');
+      rootBtn.textContent = 'Galeri';
+      rootBtn.onclick = () => loadGallery('');
+      crumbsEl.appendChild(rootBtn);
+
+      if (!folder) return;
+      const parts = folder.split('/').filter(Boolean);
+      let acc = '';
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part;
+        const sep = document.createElement('span');
+        sep.textContent = '/';
+        sep.style.color = 'var(--muted)';
+        crumbsEl.appendChild(sep);
+
+        const btn = document.createElement('button');
+        const target = acc;
+        btn.textContent = part;
+        btn.onclick = () => loadGallery(target);
+        crumbsEl.appendChild(btn);
+      }
+    }
+
+    function renderFolders(folders) {
+      foldersEl.innerHTML = '';
+      for (const f of folders) {
+        const btn = document.createElement('button');
+        btn.className = 'folder-chip';
+        btn.textContent = `📁 ${f.name}`;
+        btn.onclick = () => loadGallery(f.path);
+        foldersEl.appendChild(btn);
+      }
+    }
+
+    function renderPhotos(list) {
+      filteredPhotos = list;
+      gridEl.innerHTML = '';
+      countEl.textContent = `${list.length} foto`;
+      emptyEl.style.display = list.length === 0 ? 'block' : 'none';
+
+      const frag = document.createDocumentFragment();
+      list.forEach((photo, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.onclick = () => openLightbox(idx);
+
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = photo.name;
+        img.src = `/thumb/${encodeURI(photo.path)}`;
+
+        card.appendChild(img);
+        frag.appendChild(card);
+      });
+      gridEl.appendChild(frag);
+    }
+
+    function openLightbox(idx) {
+      if (!filteredPhotos.length) return;
+      currentIndex = (idx + filteredPhotos.length) % filteredPhotos.length;
+      const photo = filteredPhotos[currentIndex];
+      const fullUrl = `/photo/${encodeURI(photo.path)}`;
+      lbImg.src = fullUrl;
+      lbTitle.textContent = `${photo.name} (${currentIndex + 1}/${filteredPhotos.length})`;
+      lbDownload.href = fullUrl;
+      lbEl.classList.add('open');
+    }
+
+    function closeLightbox() {
+      lbEl.classList.remove('open');
+      lbImg.src = '';
+    }
+
+    searchEl.addEventListener('input', () => {
+      const q = searchEl.value.trim().toLowerCase();
+      if (!q) renderPhotos(allPhotos);
+      else renderPhotos(allPhotos.filter((p) => p.name.toLowerCase().includes(q)));
+    });
+
+    document.getElementById('lb-close').onclick = closeLightbox;
+    document.getElementById('lb-prev').onclick = () => openLightbox(currentIndex - 1);
+    document.getElementById('lb-next').onclick = () => openLightbox(currentIndex + 1);
+
+    document.addEventListener('keydown', (e) => {
+      if (!lbEl.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
+      if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
+    });
+
+    const stage = document.getElementById('lb-stage');
+    stage.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+    stage.addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 45) {
+        if (diff > 0) openLightbox(currentIndex - 1);
+        else openLightbox(currentIndex + 1);
+      }
+    });
+
+    document.getElementById('pin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('pin-input').value;
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      if (res.ok) {
+        document.getElementById('pin-err').textContent = '';
+        loadGallery(currentFolder);
+      } else {
+        document.getElementById('pin-err').textContent = 'PIN salah, coba lagi.';
+      }
+    });
+
+    loadGallery('');
+  </script>
+</body>
+    </html>
+    
