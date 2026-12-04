@@ -1,0 +1,15 @@
+{
+  "name": "galeri-pribadi",
+  "version": "1.0.0",
+  "description": "Galeri foto pribadi super cepat dan ringan untuk foto dari HP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
